@@ -25,18 +25,18 @@ import { ToolItem } from '../../core/models/tool.model';
               #searchInput
               type="text"
               class="form-control form-control-lg bg-transparent border-0 text-light shadow-none p-0"
-              placeholder="Search tools, actions, shortcuts..."
+              placeholder="Search utilities and actions"
               [(ngModel)]="searchQuery"
               (keydown)="onKeydown($event)"
             />
-            <kbd class="palette-kbd bg-secondary-subtle text-secondary small px-2 py-1 rounded">ESC</kbd>
+            <kbd class="palette-kbd bg-secondary-subtle text-secondary small px-2 py-1 rounded">Esc</kbd>
           </div>
 
           <!-- Results List -->
           <div class="palette-results overflow-auto p-2" style="max-height: 400px;">
             @if (filteredTools.length > 0) {
-              <div class="text-secondary small fw-semibold px-2 py-1 text-uppercase" style="font-size: 0.7rem;">
-                Tools & Utilities ({{ filteredTools.length }})
+              <div class="text-secondary small fw-medium px-2 py-1" style="font-size: 0.75rem;">
+                Utilities ({{ filteredTools.length }})
               </div>
               @for (tool of filteredTools; track tool.id; let idx = $index) {
                 <div
@@ -47,11 +47,11 @@ import { ToolItem } from '../../core/models/tool.model';
                 >
                   <div class="d-flex align-items-center gap-3">
                     <div class="tool-icon-mini rounded-2 d-flex align-items-center justify-content-center">
-                      <i class="bi" [ngClass]="tool.icon" style="color: var(--dn-accent);"></i>
+                      <i class="bi palette-item-icon" [ngClass]="tool.icon"></i>
                     </div>
                     <div>
                       <div class="text-light fw-medium small">{{ tool.name }}</div>
-                      <div class="text-secondary" style="font-size: 0.75rem;">{{ tool.categoryLabel }} &bull; {{ tool.description }}</div>
+                      <div class="text-secondary" style="font-size: 0.75rem;">{{ tool.categoryLabel }} &middot; {{ tool.description }}</div>
                     </div>
                   </div>
                   <div class="d-flex align-items-center gap-2">
@@ -63,15 +63,15 @@ import { ToolItem } from '../../core/models/tool.model';
                 </div>
               }
             } @else {
-              <div class="p-4 text-center text-secondary">
-                <i class="bi bi-emoji-neutral fs-3 d-block mb-2"></i>
-                No matching tools found for "{{ searchQuery }}".
+              <div class="p-4 text-center text-secondary small">
+                <i class="bi bi-search fs-4 d-block mb-2 opacity-75"></i>
+                No matching utilities for "{{ searchQuery }}"
               </div>
             }
 
             <!-- Quick Global Actions -->
-            <div class="text-secondary small fw-semibold px-2 pt-3 pb-1 text-uppercase border-top border-secondary border-opacity-25 mt-2" style="font-size: 0.7rem;">
-              Quick Actions
+            <div class="text-secondary small fw-medium px-2 pt-3 pb-1 border-top border-secondary border-opacity-25 mt-2" style="font-size: 0.75rem;">
+              Actions
             </div>
             <div
               class="palette-item d-flex align-items-center justify-content-between p-2 rounded-2 cursor-pointer mb-1"
@@ -79,14 +79,14 @@ import { ToolItem } from '../../core/models/tool.model';
             >
               <div class="d-flex align-items-center gap-3">
                 <div class="tool-icon-mini rounded-2 d-flex align-items-center justify-content-center">
-                  <i class="bi bi-palette text-info"></i>
+                  <i class="bi bi-palette palette-item-icon"></i>
                 </div>
                 <div>
-                  <div class="text-light fw-medium small">Switch Theme</div>
-                  <div class="text-secondary" style="font-size: 0.75rem;">Toggle between Dark and Light mode</div>
+                  <div class="text-light fw-medium small">Switch theme</div>
+                  <div class="text-secondary" style="font-size: 0.75rem;">Toggle dark and light surface modes</div>
                 </div>
               </div>
-              <span class="badge bg-secondary-subtle text-secondary">Action</span>
+              <span class="font-mono small text-secondary">Action</span>
             </div>
           </div>
 
@@ -97,7 +97,7 @@ import { ToolItem } from '../../core/models/tool.model';
               <span><kbd class="palette-kbd small">&crarr;</kbd> Open</span>
               <span><kbd class="palette-kbd small">Esc</kbd> Close</span>
             </div>
-            <span class="font-mono text-muted" style="font-size: 0.7rem;">DevNexus Command Palette</span>
+            <span class="font-mono text-secondary" style="font-size: 0.72rem;">Command palette</span>
           </div>
         </div>
       </div>
@@ -106,9 +106,8 @@ import { ToolItem } from '../../core/models/tool.model';
   styles: [`
     .command-palette-backdrop {
       z-index: 1060;
-      background-color: rgba(3, 4, 7, 0.75);
-      backdrop-filter: blur(6px);
-      animation: fadeIn 0.15s ease-out;
+      background-color: rgba(7, 8, 13, 0.76);
+      animation: fadeIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .command-palette-box {
       width: 100%;
@@ -116,10 +115,10 @@ import { ToolItem } from '../../core/models/tool.model';
       margin: 0 1rem;
       background-color: var(--dn-surface-card);
       border-radius: 12px;
-      animation: slideDown 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: slideDown 0.18s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .palette-item {
-      transition: background-color 0.1s ease;
+      transition: background-color 0.14s var(--dn-ease);
       &.active, &:hover {
         background-color: var(--dn-surface-2);
       }
@@ -129,6 +128,12 @@ import { ToolItem } from '../../core/models/tool.model';
       height: 32px;
       background-color: var(--dn-surface-1);
       border: 1px solid var(--dn-border);
+    }
+    .palette-item-icon {
+      color: var(--dn-text-muted);
+    }
+    .palette-item.active .palette-item-icon {
+      color: var(--dn-accent);
     }
     .cursor-pointer {
       cursor: pointer;

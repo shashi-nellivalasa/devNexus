@@ -8,28 +8,29 @@ import { NotificationService } from '../../../core/services/notification.service
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="tool-header mb-4 pb-3 border-bottom border-secondary border-opacity-25">
+    <div class="tool-header mb-3 pb-3 border-bottom border-secondary border-opacity-25">
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
         <!-- Title & Category Info -->
         <div class="d-flex align-items-center gap-3">
-          <div class="tool-icon-wrapper rounded-3 d-flex align-items-center justify-content-center shadow-sm">
-            <i class="bi" [ngClass]="icon" style="font-size: 1.5rem; color: var(--dn-accent);"></i>
+          <div class="tool-icon-wrapper rounded-2 d-flex align-items-center justify-content-center">
+            <i class="bi tool-header-icon" [ngClass]="icon" aria-hidden="true"></i>
           </div>
           <div>
             <div class="d-flex align-items-center gap-2">
-              <h1 class="h4 mb-0 fw-bold">{{ title }}</h1>
+              <h1 class="h5 mb-0 fw-medium">{{ title }}</h1>
               @if (badge) {
-                <span class="badge bg-secondary-subtle text-info border border-info border-opacity-25 px-2 py-1">{{ badge }}</span>
+                <span class="font-mono small text-secondary px-2 py-0.5 rounded border border-secondary border-opacity-25" style="font-size: 0.7rem;">{{ badge }}</span>
               }
               @if (toolId) {
                 <button
                   type="button"
-                  class="btn btn-sm btn-link p-0 text-decoration-none"
+                  class="btn btn-sm btn-link p-0 text-decoration-none tool-fav-btn"
+                  [class.tool-fav-btn--active]="isFavorite"
                   [attr.aria-label]="isFavorite ? 'Remove from favorites' : 'Add to favorites'"
                   (click)="toggleFavorite()"
                   title="Favorite this tool"
                 >
-                  <i class="bi" [ngClass]="isFavorite ? 'bi-star-fill text-warning' : 'bi-star text-secondary'" style="font-size: 1.15rem;"></i>
+                  <i class="bi" [ngClass]="isFavorite ? 'bi-star-fill' : 'bi-star'" style="font-size: 1rem;"></i>
                 </button>
               }
             </div>
@@ -46,7 +47,7 @@ import { NotificationService } from '../../../core/services/notification.service
               (click)="loadSample.emit()"
               title="Load representative sample input"
             >
-              <i class="bi bi-magic"></i>
+              <i class="bi bi-file-earmark-code" aria-hidden="true"></i>
               <span>Sample</span>
             </button>
           }
@@ -103,10 +104,25 @@ import { NotificationService } from '../../../core/services/notification.service
   `,
   styles: [`
     .tool-icon-wrapper {
-      width: 48px;
-      height: 48px;
+      width: 40px;
+      height: 40px;
       background-color: var(--dn-surface-2);
       border: 1px solid var(--dn-border);
+      flex-shrink: 0;
+    }
+    .tool-header-icon {
+      font-size: 1.2rem;
+      color: var(--dn-text-muted);
+    }
+    .tool-fav-btn {
+      color: var(--dn-text-subtle);
+      transition: color 0.14s var(--dn-ease);
+      &:hover {
+        color: var(--dn-text-main);
+      }
+      &.tool-fav-btn--active {
+        color: var(--dn-accent);
+      }
     }
   `]
 })

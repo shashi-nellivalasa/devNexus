@@ -14,11 +14,13 @@ import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
           [ngClass]="compact ? 'flex-column align-items-start gap-2' : 'flex-column flex-md-row align-items-center justify-content-between gap-3'"
         >
           <div class="footer-copy" [ngClass]="compact ? 'text-start' : 'text-center text-md-start'">
-            <span class="footer-product fw-semibold">{{ credits.productName }}</span>
-            <span class="footer-dot" aria-hidden="true">·</span>
-            <span class="small text-secondary">{{ credits.registrationNotice }}</span>
-            <span class="footer-dot d-none d-sm-inline" aria-hidden="true">·</span>
-            <span class="small text-secondary d-block d-sm-inline mt-1 mt-sm-0">
+            <span class="footer-product fw-medium">{{ credits.productName }}</span>
+            <span class="footer-dot" aria-hidden="true">&middot;</span>
+            @if (!compact) {
+              <span class="small text-secondary">{{ credits.registrationNotice }}</span>
+              <span class="footer-dot d-none d-sm-inline" aria-hidden="true">&middot;</span>
+            }
+            <span class="small text-secondary" [ngClass]="compact ? 'd-inline' : 'd-block d-sm-inline mt-1 mt-sm-0'">
               <a [href]="credits.licenseUrl" target="_blank" rel="noopener noreferrer" class="footer-link">{{ credits.licenseName }}</a>
             </span>
           </div>
@@ -27,17 +29,11 @@ import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
             class="footer-meta d-flex flex-wrap align-items-center gap-2"
             [ngClass]="compact ? 'justify-content-between w-100' : 'justify-content-center gap-md-3'"
           >
-            <span class="small text-secondary" style="font-size: 0.72rem;">
-              {{ credits.productName }} v{{ credits.version }}
-            </span>
-            <span
-              class="badge bg-secondary-subtle text-success border border-success border-opacity-25"
-              style="font-size: 0.65rem;"
-            >
-              Angular 20 Standalone
+            <span class="small font-mono text-secondary" style="font-size: 0.72rem;">
+              v{{ credits.version }}
             </span>
             <span class="small text-secondary" [style.fontSize]="compact ? '0.72rem' : null">
-              Built by <span class="footer-dev-name fw-semibold">{{ credits.developerName }}</span>
+              Built by <span class="footer-dev-name fw-medium">{{ credits.developerName }}</span>
             </span>
             <nav class="footer-social d-inline-flex align-items-center gap-1" aria-label="Developer profiles">
               <a
@@ -72,11 +68,7 @@ import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
       margin-top: auto;
       padding: 1.5rem 1rem 2rem;
       border-top: 1px solid var(--dn-border);
-      background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--dn-primary) 80%, transparent) 0%,
-        var(--dn-surface-2) 100%
-      );
+      background-color: var(--dn-surface-1);
     }
     .app-footer--compact {
       padding: 0.75rem;

@@ -412,6 +412,47 @@ describe('DevNexus Application & Tool Engine Tests', () => {
 
     fixture.destroy();
   });
+
+  it('should render DashboardComponent workbench split filling workspace without decorative orbs', async () => {
+    const { Router } = await import('@angular/router');
+    const { DashboardComponent } = await import('./features/dashboard/dashboard.component');
+
+    await TestBed.resetTestingModule()
+      .configureTestingModule({
+        imports: [App],
+        providers: [
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideRouter([{ path: '', component: DashboardComponent }])
+        ]
+      })
+      .compileComponents();
+
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/');
+    fixture.detectChanges();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const layoutEl = el.querySelector('.app-layout') as HTMLElement;
+    layoutEl.style.setProperty('width', '1680px', 'important');
+    layoutEl.style.setProperty('height', '960px', 'important');
+    layoutEl.style.setProperty('min-height', '960px', 'important');
+
+    const mainEl = el.querySelector('.app-main-workspace') as HTMLElement;
+    const hubEl = el.querySelector('.dashboard-hub') as HTMLElement;
+    expect(el.querySelector('.hero-orb')).toBeFalsy();
+    expect(el.querySelector('.hero-grid')).toBeFalsy();
+    expect(el.querySelector('.workbench-scratchpad textarea')).toBeTruthy();
+    expect(el.querySelectorAll('.shortcut-row kbd').length).toBeGreaterThan(0);
+    expect(hubEl.getBoundingClientRect().width).toBeGreaterThan(1500);
+    expect(hubEl.getBoundingClientRect().width).toBeCloseTo(mainEl.clientWidth, 0);
+    expect(hubEl.getBoundingClientRect().height).toBeGreaterThanOrEqual(mainEl.clientHeight - 1);
+
+    fixture.destroy();
+  });
 });
 
 describe('DevNexus Viewport Editor Sizing Tests', () => {

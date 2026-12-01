@@ -26,12 +26,10 @@ import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
 
         <a routerLink="/" class="brand-lockup text-decoration-none d-flex align-items-center gap-2" aria-label="DevNexus home">
           <span class="brand-mark-frame" aria-hidden="true">
-            <img src="svgviewer-output.svg" alt="" width="28" height="28" class="brand-mark" />
+            <img src="svgviewer-output.svg" alt="" width="24" height="24" class="brand-mark" />
           </span>
           <span class="brand-wordmark d-none d-md-flex flex-column">
-            <span class="brand-title">
-              <span class="brand-dev">Dev</span><span class="brand-nexus">Nexus</span>
-            </span>
+            <span class="brand-title">DevNexus</span>
             <span class="brand-tagline">Developer toolbox</span>
           </span>
         </a>
@@ -41,12 +39,12 @@ import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
       <div class="header-search-container flex-grow-1 mx-md-3 d-none d-sm-block">
         <button
           type="button"
-          class="btn w-100 search-trigger-btn d-flex align-items-center justify-content-between px-3 py-2 text-secondary rounded-3 text-start"
+          class="btn w-100 search-trigger-btn d-flex align-items-center justify-content-between px-3 text-start"
           (click)="modalService.openCommandPalette()"
         >
           <span class="d-flex align-items-center gap-2 small search-trigger-label">
-            <i class="bi bi-search"></i>
-            <span class="text-truncate">Search utilities, APIs, JSON, regex…</span>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <span class="text-truncate">Search utilities</span>
           </span>
           <kbd class="header-kbd small d-none d-md-inline">Ctrl + K</kbd>
         </button>
@@ -58,40 +56,40 @@ import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
         (click)="modalService.openCommandPalette()"
         aria-label="Open search"
       >
-        <i class="bi bi-search fs-6"></i>
+        <i class="bi bi-search"></i>
       </button>
 
-      <!-- Right: Favorites, Recents, Theme, GitHub -->
-      <div class="d-flex align-items-center gap-1 gap-md-2 header-actions">
+      <!-- Right: Favorites, Recents, Install, Settings, Theme, GitHub -->
+      <div class="d-flex align-items-center gap-2 header-actions">
         <!-- Favorites Dropdown -->
         <div class="dropdown position-relative">
           <button
-            class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1 dropdown-toggle header-icon-btn"
+            class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 dropdown-toggle header-icon-btn"
             type="button"
             [class.show]="isFavoritesOpen()"
             [attr.aria-expanded]="isFavoritesOpen()"
             (click)="toggleFavorites($event)"
-            title="Favorite utilities"
+            title="Pinned utilities"
           >
-            <i class="bi bi-star-fill text-warning"></i>
+            <i class="bi bi-star header-muted-icon" aria-hidden="true"></i>
             <span class="d-none d-lg-inline small">Favorites</span>
-            <span class="badge bg-secondary-subtle text-secondary ms-1">{{ toolRegistry.favoriteTools().length }}</span>
+            <span class="font-mono small header-count">{{ toolRegistry.favoriteTools().length }}</span>
           </button>
           <ul
-            class="dropdown-menu dropdown-menu-end dn-card border border-secondary border-opacity-50 p-1 shadow-lg"
+            class="dropdown-menu dropdown-menu-end dn-card p-1"
             [class.show]="isFavoritesOpen()"
-            style="min-width: 250px; position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 1050;"
+            style="min-width: 248px; position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 1050;"
             (click)="$event.stopPropagation()"
           >
-            <li class="dropdown-header text-uppercase small py-1" style="font-size: 0.7rem;">Saved Favorites</li>
+            <li class="dropdown-header small py-1" style="font-size: 0.72rem;">Pinned utilities</li>
             @for (tool of toolRegistry.favoriteTools(); track tool.id) {
               <li>
                 <a
-                  class="dropdown-item small d-flex align-items-center gap-2 rounded-1 py-1.5 cursor-pointer"
+                  class="dropdown-item small d-flex align-items-center gap-2 rounded-2 py-1.5 cursor-pointer"
                   [routerLink]="tool.route"
                   (click)="closeDropdowns()"
                 >
-                  <i class="bi" [ngClass]="tool.icon" style="color: var(--dn-accent);"></i>
+                  <i class="bi header-muted-icon" [ngClass]="tool.icon" aria-hidden="true"></i>
                   <span class="text-truncate">{{ tool.name }}</span>
                 </a>
               </li>
@@ -105,31 +103,31 @@ import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
         <!-- Recently Used Dropdown -->
         <div class="dropdown position-relative">
           <button
-            class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1 dropdown-toggle header-icon-btn"
+            class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 dropdown-toggle header-icon-btn"
             type="button"
             [class.show]="isRecentOpen()"
             [attr.aria-expanded]="isRecentOpen()"
             (click)="toggleRecent($event)"
             title="Recent utilities"
           >
-            <i class="bi bi-clock-history text-info"></i>
+            <i class="bi bi-clock-history header-muted-icon" aria-hidden="true"></i>
             <span class="d-none d-lg-inline small">Recent</span>
           </button>
           <ul
-            class="dropdown-menu dropdown-menu-end dn-card border border-secondary border-opacity-50 p-1 shadow-lg"
+            class="dropdown-menu dropdown-menu-end dn-card p-1"
             [class.show]="isRecentOpen()"
-            style="min-width: 250px; position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 1050;"
+            style="min-width: 248px; position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 1050;"
             (click)="$event.stopPropagation()"
           >
-            <li class="dropdown-header text-uppercase small py-1" style="font-size: 0.7rem;">Recently Opened</li>
+            <li class="dropdown-header small py-1" style="font-size: 0.72rem;">Recently opened</li>
             @for (tool of toolRegistry.recentTools(); track tool.id) {
               <li>
                 <a
-                  class="dropdown-item small d-flex align-items-center gap-2 rounded-1 py-1.5 cursor-pointer"
+                  class="dropdown-item small d-flex align-items-center gap-2 rounded-2 py-1.5 cursor-pointer"
                   [routerLink]="tool.route"
                   (click)="closeDropdowns()"
                 >
-                  <i class="bi" [ngClass]="tool.icon" style="color: var(--dn-accent);"></i>
+                  <i class="bi header-muted-icon" [ngClass]="tool.icon" aria-hidden="true"></i>
                   <span class="text-truncate">{{ tool.name }}</span>
                 </a>
               </li>
@@ -144,13 +142,13 @@ import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
         @if (pwaInstall.showInstallButton()) {
           <button
             type="button"
-            class="btn btn-sm btn-outline-accent d-flex align-items-center gap-1 header-install-btn"
+            class="btn btn-sm btn-outline-accent d-flex align-items-center gap-2 header-install-btn"
             (click)="pwaInstall.install()"
             title="Install DevNexus as an offline desktop/mobile app"
             aria-label="Install DevNexus app"
           >
-            <i class="bi bi-download"></i>
-            <span class="d-none d-lg-inline small">Install App</span>
+            <i class="bi bi-download" aria-hidden="true"></i>
+            <span class="d-none d-lg-inline small">Install app</span>
           </button>
         }
 
@@ -160,7 +158,7 @@ import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
           title="Settings & backup"
           aria-label="Settings"
         >
-          <i class="bi bi-gear fs-6"></i>
+          <i class="bi bi-gear" aria-hidden="true"></i>
         </a>
 
         <!-- Theme Switcher -->
@@ -168,13 +166,13 @@ import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
           type="button"
           class="btn btn-sm btn-outline-secondary header-icon-btn d-flex align-items-center justify-content-center"
           (click)="themeService.toggleTheme()"
-          [title]="themeService.currentTheme() === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme'"
-          aria-label="Toggle Theme"
+          [title]="themeService.currentTheme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+          aria-label="Toggle theme"
         >
           @if (themeService.currentTheme() === 'dark') {
-            <i class="bi bi-sun-fill text-warning fs-6"></i>
+            <i class="bi bi-sun" aria-hidden="true"></i>
           } @else {
-            <i class="bi bi-moon-stars-fill text-info fs-6"></i>
+            <i class="bi bi-moon-stars" aria-hidden="true"></i>
           }
         </button>
 
@@ -187,7 +185,7 @@ import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
           title="Developer GitHub"
           aria-label="Developer GitHub"
         >
-          <i class="bi bi-github fs-6"></i>
+          <i class="bi bi-github" aria-hidden="true"></i>
         </a>
       </div>
     </header>
@@ -195,73 +193,75 @@ import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
   styles: [`
     .app-header {
       min-height: 56px;
-      background-color: color-mix(in srgb, var(--dn-surface-card) 88%, transparent);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background-color: var(--dn-surface-1);
     }
     .header-search-container {
-      max-width: 460px;
+      max-width: 440px;
     }
     .header-icon-btn {
-      min-width: 40px;
-      min-height: 40px;
-      padding: 0.35rem 0.5rem;
+      min-width: 36px;
+      min-height: 36px;
+      padding: 0.25rem 0.5rem;
+      border-radius: 8px;
+      border-color: var(--dn-border);
+      color: var(--dn-text-main);
+    }
+    .header-muted-icon {
+      color: var(--dn-text-subtle);
+      font-size: 0.95rem;
+    }
+    .header-count {
+      color: var(--dn-text-subtle);
+      font-size: 0.75rem;
     }
     .header-install-btn {
-      min-height: 40px;
+      min-height: 36px;
+      border-radius: 8px;
       white-space: nowrap;
     }
     .brand-lockup {
       color: var(--dn-text-main);
-      transition: opacity 0.15s ease;
+      transition: opacity 0.15s var(--dn-ease);
       &:hover {
-        opacity: 0.92;
+        opacity: 0.88;
       }
     }
     .brand-mark-frame {
-      width: 40px;
-      height: 40px;
+      width: 36px;
+      height: 36px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      border-radius: 11px;
+      border-radius: 8px;
       background: var(--dn-surface-2);
       border: 1px solid var(--dn-border);
-      box-shadow: inset 0 1px 0 color-mix(in srgb, var(--dn-text-main) 6%, transparent);
     }
     .brand-title {
-      font-size: 1.05rem;
-      font-weight: 700;
-      line-height: 1.1;
-      letter-spacing: -0.02em;
-    }
-    .brand-dev {
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.15;
       color: var(--dn-text-main);
     }
-    .brand-nexus {
-      color: var(--dn-accent);
-    }
     .brand-tagline {
-      font-size: 0.65rem;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      font-size: 0.72rem;
       color: var(--dn-text-subtle);
-      line-height: 1.2;
+      line-height: 1.25;
     }
     .brand-mark {
       flex-shrink: 0;
     }
     .search-trigger-btn {
+      height: 36px;
+      border-radius: 8px;
       background-color: var(--dn-surface-2);
       border: 1px solid var(--dn-border);
       color: var(--dn-text-muted);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+      transition: border-color 0.15s var(--dn-ease), background-color 0.15s var(--dn-ease);
       &:hover,
       &:focus-visible {
-        border-color: var(--dn-accent);
-        background-color: var(--dn-surface-1);
-        box-shadow: 0 0 0 3px var(--dn-accent-subtle);
+        border-color: var(--dn-border-light);
+        background-color: var(--dn-surface-3);
       }
     }
     .search-trigger-label {
@@ -272,10 +272,10 @@ import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
       border: 1px solid var(--dn-border);
       background: var(--dn-surface-card);
       color: var(--dn-text-subtle);
-      font-size: 0.68rem;
+      font-size: 0.7rem;
       font-family: var(--dn-font-mono);
-      border-radius: 6px;
-      padding: 0.2rem 0.45rem;
+      border-radius: 4px;
+      padding: 0.1rem 0.4rem;
     }
     .dropdown-menu {
       background-color: var(--dn-surface-card);

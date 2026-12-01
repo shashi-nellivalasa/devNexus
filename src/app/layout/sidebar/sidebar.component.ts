@@ -38,7 +38,7 @@ import { FooterComponent } from '../footer/footer.component';
             <input
               type="search"
               class="form-control form-control-sm bg-dark-subtle border-secondary border-opacity-50 shadow-none"
-              placeholder="Filter utilities..."
+              placeholder="Filter"
               [(ngModel)]="filterQuery"
               aria-label="Filter sidebar utilities"
             />
@@ -75,26 +75,29 @@ import { FooterComponent } from '../footer/footer.component';
       }
 
       <nav class="sidebar-nav flex-grow-1 overflow-auto p-2" aria-label="Utilities navigation">
-        @if (!collapsed || isMobile) {
-          <h2 class="d-flex align-items-center gap-2 small fw-semibold flex-grow-1">Overview Dashboard</h2>
-        } @else {
-          <a
-            routerLink="/"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: true }"
-            class="category-header nav-dashboard w-100 d-flex align-items-center justify-content-center py-2 rounded-2 mb-2 text-decoration-none text-secondary"
-            title="Overview Dashboard"
-            aria-label="Overview Dashboard"
-          >
-            <i class="bi bi-grid-1x2" style="color: var(--dn-accent); font-size: 1rem;"></i>
-          </a>
-        }
+        <a
+          routerLink="/"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="onLinkClick()"
+          class="nav-tool-item nav-dashboard d-flex align-items-center gap-2 px-2 rounded-2 mb-2 text-decoration-none position-relative"
+          [class.justify-content-center]="collapsed && !isMobile"
+          title="Overview"
+          aria-label="Overview"
+        >
+          <span class="nav-icon-box" aria-hidden="true">
+            <i class="bi bi-grid-1x2"></i>
+          </span>
+          @if (!collapsed || isMobile) {
+            <span class="small nav-tool-label flex-grow-1">Overview</span>
+          }
+        </a>
         @for (cat of filteredCategories; track cat.id) {
           @if (cat.tools.length > 0) {
-            <div class="category-group mb-2" [class.category-group--open]="!isCollapsed(cat.id)">
+            <div class="category-group mb-1" [class.category-group--open]="!isCollapsed(cat.id)">
               <button
                 type="button"
-                class="category-header w-100 d-flex align-items-center px-2 py-2 rounded-2 border-0 text-secondary"
+                class="category-header w-100 d-flex align-items-center px-2 rounded-2 border-0"
                 [class.justify-content-between]="!collapsed || isMobile"
                 [class.justify-content-center]="collapsed && !isMobile"
                 [title]="cat.name"
@@ -103,19 +106,16 @@ import { FooterComponent } from '../footer/footer.component';
                 [attr.aria-controls]="'sidebar-cat-' + cat.id"
               >
                 <div class="d-flex align-items-center gap-2 min-w-0">
-                  <i
-                    class="bi flex-shrink-0"
-                    [ngClass]="cat.icon"
-                    [style.fontSize]="collapsed && !isMobile ? '1.1rem' : '0.85rem'"
-                    style="color: var(--dn-accent);"
-                  ></i>
+                  <span class="nav-icon-box" aria-hidden="true">
+                    <i class="bi category-icon" [ngClass]="cat.icon"></i>
+                  </span>
                   @if (!collapsed || isMobile) {
-                    <span class="text-uppercase fw-bold text-truncate category-title">{{ cat.name }}</span>
+                    <span class="fw-medium text-truncate category-title">{{ cat.name }}</span>
                   }
                 </div>
                 @if (!collapsed || isMobile) {
-                  <span class="d-flex align-items-center gap-1 flex-shrink-0 ms-2">
-                    <span class="badge rounded-pill category-count-badge">{{ cat.tools.length }}</span>
+                  <span class="d-flex align-items-center gap-2 flex-shrink-0 ms-2">
+                    <span class="font-mono category-count">{{ cat.tools.length }}</span>
                     <i
                       class="bi category-chevron"
                       [ngClass]="isCollapsed(cat.id) ? 'bi-chevron-right' : 'bi-chevron-down'"
@@ -137,12 +137,14 @@ import { FooterComponent } from '../footer/footer.component';
                       [routerLink]="tool.route"
                       routerLinkActive="active"
                       (click)="onLinkClick(tool.id)"
-                      class="nav-tool-item d-flex align-items-center gap-2 px-2.5 py-1.5 rounded-2 text-decoration-none mb-0.5 position-relative"
+                      class="nav-tool-item d-flex align-items-center gap-2 px-2 rounded-2 text-decoration-none mb-0.5 position-relative"
                     >
-                      <i class="bi flex-shrink-0" [ngClass]="tool.icon" style="font-size: 0.95rem; opacity: 0.85;"></i>
+                      <span class="nav-icon-box" aria-hidden="true">
+                        <i class="bi nav-item-icon" [ngClass]="tool.icon"></i>
+                      </span>
                       <span class="small text-truncate nav-tool-label flex-grow-1">{{ tool.shortName || tool.name }}</span>
                       @if (isFavorite(tool.id)) {
-                        <i class="bi bi-star-fill text-warning flex-shrink-0" style="font-size: 0.7rem;" aria-label="Favorite" title="Favorite"></i>
+                        <i class="bi bi-star-fill nav-fav-icon flex-shrink-0" aria-label="Favorite" title="Favorite"></i>
                       }
                     </a>
                   }
@@ -161,85 +163,108 @@ import { FooterComponent } from '../footer/footer.component';
   styles: [`
     .app-sidebar {
       width: 260px;
-      background-color: var(--dn-surface-card);
-      transition: width 0.2s ease;
+      background-color: var(--dn-surface-1);
+      transition: width 0.2s var(--dn-ease);
     }
     .app-sidebar--collapsed {
       width: 64px;
     }
+    .nav-icon-box {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 0.95rem;
+      color: var(--dn-text-subtle);
+    }
     .category-title {
-      font-size: 0.7rem;
-      letter-spacing: 0.45px;
+      font-size: 0.8rem;
+      color: var(--dn-text-muted);
+    }
+    .category-icon {
+      color: var(--dn-text-subtle);
+    }
+    .category-count {
+      font-size: 0.72rem;
+      color: var(--dn-text-subtle);
     }
     .category-chevron {
       font-size: 0.7rem;
-      opacity: 0.75;
+      color: var(--dn-text-subtle);
     }
     .category-header {
+      min-height: 34px;
       cursor: pointer;
       background: transparent;
-      transition: background-color 0.15s ease, color 0.15s ease;
+      color: var(--dn-text-muted);
+      transition: background-color 0.15s var(--dn-ease), color 0.15s var(--dn-ease);
     }
     .category-header:hover {
       background-color: var(--dn-surface-2);
-      color: var(--dn-text-main) !important;
+      color: var(--dn-text-main);
     }
     .category-group--open .category-header {
-      background-color: var(--dn-surface-1);
-      color: var(--dn-text-main) !important;
-    }
-    .category-count-badge {
-      font-size: 0.65rem;
-      background-color: var(--dn-surface-3);
-      color: var(--dn-text-muted);
+      background-color: var(--dn-surface-2);
+      color: var(--dn-text-main);
+      .category-title {
+        color: var(--dn-text-main);
+      }
     }
     .tools-sublist {
       padding-left: 0.35rem;
-      border-left: 2px solid var(--dn-border);
+      border-left: 1px solid var(--dn-border);
       margin-left: 0.65rem;
     }
     .nav-tool-item {
-      color: var(--dn-text-main) !important;
-      transition: background-color 0.15s ease, color 0.15s ease;
-      font-size: 0.825rem;
+      min-height: 32px;
+      color: var(--dn-text-muted);
+      transition: background-color 0.15s var(--dn-ease), color 0.15s var(--dn-ease);
+      font-size: 0.85rem;
 
       .nav-tool-label {
-        color: var(--dn-text-main);
+        color: var(--dn-text-muted);
       }
 
       &:hover {
         background-color: var(--dn-surface-2);
-        color: var(--dn-accent) !important;
+        color: var(--dn-text-main);
 
-        .nav-tool-label {
-          color: var(--dn-accent) !important;
+        .nav-tool-label,
+        .nav-icon-box {
+          color: var(--dn-text-main);
         }
       }
 
       &.active {
         background-color: var(--dn-surface-3);
-        color: var(--dn-accent) !important;
-        font-weight: 600;
+        color: var(--dn-text-main);
+        font-weight: 500;
 
         .nav-tool-label {
-          color: var(--dn-accent) !important;
+          color: var(--dn-text-main);
+        }
+
+        .nav-icon-box {
+          color: var(--dn-accent);
         }
 
         &::before {
           content: '';
           position: absolute;
           left: 0;
-          top: 12%;
-          height: 76%;
-          width: 3px;
-          border-radius: 0 4px 4px 0;
+          top: 20%;
+          height: 60%;
+          width: 2px;
+          border-radius: 2px;
           background-color: var(--dn-accent);
-          box-shadow: 0 0 8px var(--dn-accent-glow);
         }
       }
     }
-    .nav-dashboard.active {
-      background-color: var(--dn-surface-2);
+    .nav-fav-icon {
+      font-size: 0.65rem;
+      color: var(--dn-text-subtle);
     }
   `]
 })
