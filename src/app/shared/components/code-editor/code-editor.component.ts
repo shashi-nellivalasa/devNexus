@@ -6,6 +6,8 @@ import { ThemeService } from '../../../core/services/theme.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import loader from '@monaco-editor/loader';
 
+let isMonacoConfigured = false;
+
 export interface EditorMarker {
   message: string;
   line: number;
@@ -294,6 +296,12 @@ export class CodeEditorComponent implements OnInit, OnChanges, OnDestroy {
 
   private tryInitMonaco(): void {
     if (typeof window === 'undefined') return;
+
+    if (!isMonacoConfigured && typeof document !== 'undefined') {
+      isMonacoConfigured = true;
+      const vsPath = new URL('vendor/monaco/vs', document.baseURI).toString().replace(/\/$/, '');
+      loader.config({ paths: { vs: vsPath } });
+    }
 
     const timeout = setTimeout(() => {
       if (!this.isMonacoReady) {

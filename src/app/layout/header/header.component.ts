@@ -4,6 +4,7 @@ import { Router, RouterModule } from '@angular/router';
 import { ThemeService } from '../../core/services/theme.service';
 import { ModalService } from '../../core/services/modal.service';
 import { ToolRegistryService } from '../../core/services/tool-registry.service';
+import { PwaInstallService } from '../../core/services/pwa-install.service';
 import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
 
 @Component({
@@ -139,6 +140,20 @@ import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
           </ul>
         </div>
 
+        <!-- Install Web App (PWA) -->
+        @if (pwaInstall.showInstallButton()) {
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-accent d-flex align-items-center gap-1 header-install-btn"
+            (click)="pwaInstall.install()"
+            title="Install DevNexus as an offline desktop/mobile app"
+            aria-label="Install DevNexus app"
+          >
+            <i class="bi bi-download"></i>
+            <span class="d-none d-lg-inline small">Install App</span>
+          </button>
+        }
+
         <a
           routerLink="/settings"
           class="btn btn-sm btn-outline-secondary header-icon-btn d-flex align-items-center justify-content-center"
@@ -191,6 +206,10 @@ import { DEVELOPER_CREDITS } from '../../core/config/developer-credits.config';
       min-width: 40px;
       min-height: 40px;
       padding: 0.35rem 0.5rem;
+    }
+    .header-install-btn {
+      min-height: 40px;
+      white-space: nowrap;
     }
     .brand-lockup {
       color: var(--dn-text-main);
@@ -280,6 +299,7 @@ export class HeaderComponent {
   public themeService = inject(ThemeService);
   public modalService = inject(ModalService);
   public toolRegistry = inject(ToolRegistryService);
+  public pwaInstall = inject(PwaInstallService);
   public readonly developerCredits = DEVELOPER_CREDITS;
 
   @Output() toggleMobileSidebar = new EventEmitter<void>();

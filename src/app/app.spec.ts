@@ -374,6 +374,44 @@ describe('DevNexus Application & Tool Engine Tests', () => {
     // Strict mode preserves error on malformed unescaped quotes
     expect(() => parseJsonInput(unescapedFragment, false)).toThrow();
   });
+
+  it('should capture beforeinstallprompt in PwaInstallService and show Install App button in HeaderComponent', async () => {
+    const { PwaInstallService } = await import('./core/services/pwa-install.service');
+    const fixture = TestBed.createComponent(App);
+    const pwaService = TestBed.inject(PwaInstallService);
+    fixture.detectChanges();
+
+    const rootEl = fixture.nativeElement as HTMLElement;
+    expect(rootEl.querySelector('.header-install-btn')).toBeFalsy();
+
+    let promptCalled = false;
+    const mockPromptEvent = new Event('beforeinstallprompt', { cancelable: true }) as Event & {
+      platforms: string[];
+      userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+      prompt: () => Promise<void>;
+    };
+    mockPromptEvent.platforms = ['web'];
+    mockPromptEvent.prompt = async () => {
+      promptCalled = true;
+    };
+    mockPromptEvent.userChoice = Promise.resolve({ outcome: 'accepted', platform: 'web' });
+
+    window.dispatchEvent(mockPromptEvent);
+    fixture.detectChanges();
+
+    expect(mockPromptEvent.defaultPrevented).toBeTrue();
+    expect(pwaService.canPromptInstall()).toBeTrue();
+    const installBtn = rootEl.querySelector('.header-install-btn') as HTMLButtonElement | null;
+    expect(installBtn).toBeTruthy();
+
+    await pwaService.install();
+    fixture.detectChanges();
+    expect(promptCalled).toBeTrue();
+    expect(pwaService.isInstalled()).toBeTrue();
+    expect(rootEl.querySelector('.header-install-btn')).toBeFalsy();
+
+    fixture.destroy();
+  });
 });
 
 describe('DevNexus Viewport Editor Sizing Tests', () => {

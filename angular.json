@@ -41,6 +41,14 @@
                 "glob": "pdf.worker.min.mjs",
                 "input": "node_modules/pdfjs-dist/build",
                 "output": "vendor/pdfjs"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/monaco-editor/min/vs",
+                "output": "vendor/monaco/vs",
+                "ignore": [
+                  "nls.messages.*.js"
+                ]
               }
             ],
             "styles": [
@@ -53,6 +61,7 @@
           "configurations": {
             "production": {
               "baseHref": "/devNexus/",
+              "serviceWorker": "ngsw-config.json",
               "budgets": [
                 {
                   "type": "initial",
