@@ -519,3 +519,122 @@ describe('DevNexus Viewport Editor Sizing Tests', () => {
     fixture.destroy();
   });
 });
+
+describe('DevNexus Upgraded Settings Tests', () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it('should render full-width SettingsComponent with reactive form persistence and ModalService env creation', async () => {
+    const { Router } = await import('@angular/router');
+    const { SettingsComponent } = await import('./features/settings/settings.component');
+    const { StorageService } = await import('./core/services/storage.service');
+    const { ThemeService } = await import('./core/services/theme.service');
+    const { ModalService } = await import('./core/services/modal.service');
+    const { EnvironmentVariablesService } = await import('./core/services/environment-variables.service');
+
+    await TestBed.resetTestingModule()
+      .configureTestingModule({
+        imports: [App],
+        providers: [
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideRouter([{ path: 'settings', component: SettingsComponent }])
+        ]
+      })
+      .compileComponents();
+
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const storage = TestBed.inject(StorageService);
+    const theme = TestBed.inject(ThemeService);
+    const modal = TestBed.inject(ModalService);
+    const envService = TestBed.inject(EnvironmentVariablesService);
+
+    await router.navigateByUrl('/settings');
+    fixture.detectChanges();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    const rootEl = fixture.nativeElement as HTMLElement;
+    const layoutEl = rootEl.querySelector('.app-layout') as HTMLElement;
+    layoutEl.style.setProperty('width', '1680px', 'important');
+    layoutEl.style.setProperty('height', '960px', 'important');
+
+    const mainEl = rootEl.querySelector('.app-main-workspace') as HTMLElement;
+    const settingsPageEl = rootEl.querySelector('.settings-page') as HTMLElement;
+    expect(settingsPageEl).toBeTruthy();
+    expect(settingsPageEl.getBoundingClientRect().width).toBeGreaterThan(1500);
+    expect(settingsPageEl.getBoundingClientRect().width).toBeCloseTo(mainEl.clientWidth, 0);
+
+    const settingsEl = rootEl.querySelector('app-settings');
+    expect(settingsEl).toBeTruthy();
+    const settingsDebug = fixture.debugElement.children
+      ? fixture.debugElement.query(de => de.componentInstance instanceof SettingsComponent)
+      : null;
+    const settingsComp = settingsDebug?.componentInstance as InstanceType<typeof SettingsComponent>;
+    expect(settingsComp).toBeTruthy();
+
+    settingsComp.prefsForm.patchValue({
+      themeMode: 'light',
+      editorFontSize: 16,
+      editorMinimap: true,
+      defaultIndent: 4,
+      diffDefaultView: 'unified',
+      apiTimeoutSeconds: 45
+    });
+
+    await new Promise(resolve => setTimeout(resolve, 90));
+    fixture.detectChanges();
+
+    expect(storage.preferences().editorFontSize).toBe(16);
+    expect(storage.preferences().editorMinimap).toBeTrue();
+    expect(storage.preferences().defaultIndent).toBe(4);
+    expect(storage.preferences().diffDefaultView).toBe('unified');
+    expect(storage.preferences().apiTimeoutSeconds).toBe(45);
+    expect(theme.currentTheme()).toBe('light');
+
+    // Open Add Environment Modal via ModalService (not window.prompt)
+    settingsComp.openAddEnvironmentModal();
+    fixture.detectChanges();
+    expect(modal.activeModal()?.title).toBe('Create API environment');
+
+    settingsComp.newEnvForm.setValue({
+      name: 'QA Sandbox',
+      baseUrl: 'https://qa.example.com',
+      token: 'secret-qa-token'
+    });
+    settingsComp.submitNewEnvironment();
+    fixture.detectChanges();
+
+    const createdEnv = envService.environments().find(e => e.name === 'QA Sandbox');
+    expect(createdEnv).toBeTruthy();
+    expect(createdEnv?.variables['baseUrl']).toBe('https://qa.example.com');
+    expect(modal.activeModal()).toBeNull();
+
+    // Add & delete custom variable via ModalService
+    settingsComp.openAddVariableModal(createdEnv!.id);
+    fixture.detectChanges();
+    expect(modal.activeModal()?.title).toBe('Add environment variable');
+    settingsComp.newVarForm.patchValue({ key: 'apiVersion', value: 'v2' });
+    settingsComp.submitNewVariable();
+    fixture.detectChanges();
+
+    const updatedEnv = envService.environments().find(e => e.id === createdEnv!.id);
+    expect(updatedEnv?.variables['apiVersion']).toBe('v2');
+
+    settingsComp.removeEnvVariable(createdEnv!.id, 'apiVersion');
+    const afterDeleteEnv = envService.environments().find(e => e.id === createdEnv!.id);
+    expect(afterDeleteEnv?.variables['apiVersion']).toBeUndefined();
+
+    // Verify DiffViewerComponent inherits configured default layout
+    const { DiffViewerComponent } = await import('./shared/components/diff-viewer/diff-viewer.component');
+    const diffFixture = TestBed.createComponent(DiffViewerComponent);
+    diffFixture.detectChanges();
+    expect(diffFixture.componentInstance.activeViewMode).toBe('unified');
+    diffFixture.destroy();
+
+    storage.clearAllLocal();
+    fixture.destroy();
+  });
+});

@@ -4,6 +4,7 @@ import { Observable, catchError, map, of } from 'rxjs';
 import { ApiCollection, ApiRequestItem, ApiResponseData, KeyValuePair } from '../models/api-tester.model';
 import { OpenApiSpecData, OpenApiEndpoint, OpenApiParameter, OpenApiRequestBody, OpenApiResponseItem } from '../models/openapi.model';
 import * as yaml from 'js-yaml';
+import { StorageService } from './storage.service';
 
 @Injectable({
   providedIn: 'root'
@@ -22,7 +23,8 @@ export class DataService {
   // Constructor dependency injection required for services touching API calls
   constructor(
     private http: HttpClient,
-    private destroyRef: DestroyRef
+    private destroyRef: DestroyRef,
+    private storage: StorageService
   ) {
     this.initIndexedDb();
   }
@@ -69,7 +71,8 @@ export class DataService {
           req.onsuccess = () => {
             const list = (req.result || []) as ApiRequestItem[];
             list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-            resolve(list);
+            const limit = Math.max(5, Math.min(250, this.storage.preferences().apiHistoryLimit || 100));
+            resolve(list.slice(0, limit));
           };
           req.onerror = () => resolve(this.getLocalHistory());
         });
@@ -81,17 +84,21 @@ export class DataService {
   }
 
   public async addToHistory(item: ApiRequestItem): Promise<void> {
+    if (this.storage.preferences().apiSaveHistory === false) {
+      return;
+    }
     const clone = { ...item, timestamp: Date.now() };
+    const limit = Math.max(5, Math.min(250, this.storage.preferences().apiHistoryLimit || 100));
     if (this.isDbReady && this.db) {
       try {
         const tx = this.db.transaction(this.HISTORY_STORE, 'readwrite');
         const store = tx.objectStore(this.HISTORY_STORE);
         store.put(clone);
       } catch {
-        this.saveLocalHistory(clone);
+        this.saveLocalHistory(clone, limit);
       }
     } else {
-      this.saveLocalHistory(clone);
+      this.saveLocalHistory(clone, limit);
     }
   }
 
@@ -171,10 +178,12 @@ export class DataService {
     }
   }
 
-  private saveLocalHistory(item: ApiRequestItem): void {
+  private saveLocalHistory(item: ApiRequestItem, limit = 100): void {
     const list = this.getLocalHistory().filter(h => h.id !== item.id);
     list.unshift(item);
-    if (list.length > 100) list.pop();
+    if (list.length > limit) {
+      list.length = limit;
+    }
     localStorage.setItem(this.LOCAL_HISTORY_KEY, JSON.stringify(list));
   }
 
@@ -671,6 +680,20 @@ export class DataService {
     return records;
   }
 
+  public async getWorkspaceStats(): Promise<{
+    historyCount: number;
+    collectionCount: number;
+    totalSavedRequests: number;
+  }> {
+    const [history, collections] = await Promise.all([this.getHistory(), this.getCollections()]);
+    const totalSavedRequests = collections.reduce((sum, col) => sum + (col.requests?.length || 0), 0);
+    return {
+      historyCount: history.length,
+      collectionCount: collections.length,
+      totalSavedRequests
+    };
+  }
+
   public async exportWorkspaceSnapshot(): Promise<{ history: ApiRequestItem[]; collections: ApiCollection[] }> {
     const [history, collections] = await Promise.all([this.getHistory(), this.getCollections()]);
     return { history, collections };
@@ -682,7 +705,8 @@ export class DataService {
   }): Promise<void> {
     if (Array.isArray(data.history)) {
       await this.clearHistory();
-      for (const item of data.history.slice(0, 100)) {
+      const limit = Math.max(5, Math.min(250, this.storage.preferences().apiHistoryLimit || 100));
+      for (const item of data.history.slice(0, limit)) {
         await this.addToHistory(item);
       }
     }

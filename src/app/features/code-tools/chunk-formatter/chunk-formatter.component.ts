@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ToolHeaderComponent } from '../../../shared/components/tool-header/tool-header.component';
 import { CodeEditorComponent, EditorMarker } from '../../../shared/components/code-editor/code-editor.component';
 import { NotificationService } from '../../../core/services/notification.service';
+import { StorageService } from '../../../core/services/storage.service';
 import {
   ChunkFormatResult,
   ChunkLanguage,
@@ -235,6 +236,7 @@ import {
 export class ChunkFormatterComponent implements OnInit {
   private fb = inject(FormBuilder);
   private notifyService = inject(NotificationService);
+  private storageService = inject(StorageService);
   private destroyRef = inject(DestroyRef);
 
   @ViewChild('fileInput') fileInputRef?: ElementRef<HTMLInputElement>;
@@ -308,10 +310,11 @@ export class ChunkFormatterComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    const defaultIndent = this.storageService.preferences().defaultIndent === 4 ? 4 : 2;
     this.form = this.fb.group({
       language: ['auto' as ChunkLanguage],
       mode: ['prettify' as ChunkTransformMode],
-      indentSize: [2]
+      indentSize: [defaultIndent]
     });
 
     this.form.valueChanges

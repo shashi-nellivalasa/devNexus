@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { HeaderComponent } from './layout/header/header.component';
@@ -7,6 +7,7 @@ import { CommandPaletteComponent } from './layout/command-palette/command-palett
 import { ModalContainerComponent } from './shared/components/modal/modal-container.component';
 import { NotificationService, ToastItem } from './core/services/notification.service';
 import { ThemeService } from './core/services/theme.service';
+import { StorageService } from './core/services/storage.service';
 
 @Component({
   selector: 'app-root',
@@ -26,15 +27,26 @@ import { ThemeService } from './core/services/theme.service';
 export class App {
   public notifyService = inject(NotificationService);
   public themeService = inject(ThemeService);
+  private readonly storageService = inject(StorageService);
 
   private static readonly DESKTOP_SIDEBAR_KEY = 'devnexus-desktop-sidebar-collapsed';
 
   public isMobileSidebarOpen = signal<boolean>(false);
   public isDesktopSidebarCollapsed = signal<boolean>(this.loadDesktopSidebarState());
 
+  constructor() {
+    effect(() => {
+      const collapsed = this.storageService.preferences().sidebarCollapsed;
+      if (this.isDesktopSidebarCollapsed() !== collapsed) {
+        this.isDesktopSidebarCollapsed.set(collapsed);
+      }
+    });
+  }
+
   toggleDesktopSidebar(): void {
     const next = !this.isDesktopSidebarCollapsed();
     this.isDesktopSidebarCollapsed.set(next);
+    this.storageService.updatePreferences({ sidebarCollapsed: next });
     try {
       localStorage.setItem(App.DESKTOP_SIDEBAR_KEY, next ? '1' : '0');
     } catch {
@@ -44,6 +56,7 @@ export class App {
 
   expandDesktopSidebar(): void {
     this.isDesktopSidebarCollapsed.set(false);
+    this.storageService.updatePreferences({ sidebarCollapsed: false });
     try {
       localStorage.setItem(App.DESKTOP_SIDEBAR_KEY, '0');
     } catch {
@@ -53,7 +66,12 @@ export class App {
 
   private loadDesktopSidebarState(): boolean {
     try {
-      return localStorage.getItem(App.DESKTOP_SIDEBAR_KEY) === '1';
+      const legacy = localStorage.getItem(App.DESKTOP_SIDEBAR_KEY);
+      if (legacy === '1' && !this.storageService.preferences().sidebarCollapsed) {
+        this.storageService.updatePreferences({ sidebarCollapsed: true });
+        return true;
+      }
+      return this.storageService.preferences().sidebarCollapsed;
     } catch {
       return false;
     }

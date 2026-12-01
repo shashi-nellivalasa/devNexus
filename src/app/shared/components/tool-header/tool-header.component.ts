@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { StorageService } from '../../../core/services/storage.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ModalService } from '../../../core/services/modal.service';
 
 @Component({
   selector: 'app-tool-header',
@@ -56,7 +57,7 @@ import { NotificationService } from '../../../core/services/notification.service
             <button
               type="button"
               class="btn btn-sm btn-outline-danger d-flex align-items-center gap-1"
-              (click)="clear.emit()"
+              (click)="onClearClick()"
               title="Clear current input/output"
             >
               <i class="bi bi-trash3"></i>
@@ -149,6 +150,22 @@ export class ToolHeaderComponent {
 
   private storageService = inject(StorageService);
   private notifyService = inject(NotificationService);
+  private modalService = inject(ModalService);
+
+  async onClearClick(): Promise<void> {
+    if (this.storageService.preferences().confirmBeforeClear) {
+      const ok = await this.modalService.confirm({
+        title: 'Clear tool workspace',
+        message: 'Clear the current input and output for this utility?',
+        confirmText: 'Clear',
+        isDestructive: true
+      });
+      if (!ok) {
+        return;
+      }
+    }
+    this.clear.emit();
+  }
 
   get isFavorite(): boolean {
     return this.toolId ? this.storageService.isFavorite(this.toolId) : false;

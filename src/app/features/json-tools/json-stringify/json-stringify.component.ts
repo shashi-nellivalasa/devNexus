@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ToolHeaderComponent } from '../../../shared/components/tool-header/tool-header.component';
 import { CodeEditorComponent } from '../../../shared/components/code-editor/code-editor.component';
 import { NotificationService } from '../../../core/services/notification.service';
+import { StorageService } from '../../../core/services/storage.service';
 
 @Component({
   selector: 'app-json-stringify',
@@ -105,11 +106,14 @@ import { NotificationService } from '../../../core/services/notification.service
 })
 export class JsonStringifyComponent {
   private notifyService = inject(NotificationService);
+  private storageService = inject(StorageService);
 
   public mode: 'stringify' | 'unstringify' = 'stringify';
   public inputText = '';
   public outputText = '';
-  public indentation: number | string = 2;
+  public indentation: number | string = this.storageService.preferences().defaultIndentUseTabs
+    ? 'tab'
+    : (this.storageService.preferences().defaultIndent || 2);
   public errorMessage = '';
 
   setMode(m: 'stringify' | 'unstringify'): void {

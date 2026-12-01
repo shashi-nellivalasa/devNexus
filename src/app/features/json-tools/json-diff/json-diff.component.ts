@@ -63,7 +63,6 @@ import { NotificationService } from '../../../core/services/notification.service
           [newText]="normalizedRight"
           oldTitle="Left JSON (Baseline)"
           newTitle="Right JSON (Comparison)"
-          viewMode="split"
         ></app-diff-viewer>
       </div>
 

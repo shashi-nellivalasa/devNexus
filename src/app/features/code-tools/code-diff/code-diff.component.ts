@@ -56,7 +56,6 @@ import { NotificationService } from '../../../core/services/notification.service
           [newText]="rightCode"
           oldTitle="Original Code"
           newTitle="Modified Code"
-          viewMode="split"
         ></app-diff-viewer>
       </div>
 

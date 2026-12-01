@@ -1,6 +1,7 @@
-import { Component, Input, OnChanges } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import * as Diff from 'diff';
+import { StorageService } from '../../../core/services/storage.service';
 
 interface DiffLine {
   type: 'added' | 'removed' | 'neutral';
@@ -30,16 +31,16 @@ interface DiffLine {
           <button
             type="button"
             class="btn btn-outline-secondary"
-            [class.active]="viewMode === 'split'"
-            (click)="viewMode = 'split'"
+            [class.active]="activeViewMode === 'split'"
+            (click)="activeViewMode = 'split'"
           >
             <i class="bi bi-layout-split me-1"></i> Side by Side
           </button>
           <button
             type="button"
             class="btn btn-outline-secondary"
-            [class.active]="viewMode === 'unified'"
-            (click)="viewMode = 'unified'"
+            [class.active]="activeViewMode === 'unified'"
+            (click)="activeViewMode = 'unified'"
           >
             <i class="bi bi-list-ul me-1"></i> Unified
           </button>
@@ -47,7 +48,7 @@ interface DiffLine {
       </div>
 
       <!-- Diff Content -->
-      @if (viewMode === 'unified') {
+      @if (activeViewMode === 'unified') {
         <!-- Unified View -->
         <div class="diff-body overflow-auto font-mono small p-2" style="max-height: 520px;">
           @for (line of unifiedLines; track $index) {
@@ -149,20 +150,30 @@ interface DiffLine {
     }
   `]
 })
-export class DiffViewerComponent implements OnChanges {
+export class DiffViewerComponent implements OnInit, OnChanges {
+  private readonly storage = inject(StorageService);
+
   @Input() oldText = '';
   @Input() newText = '';
   @Input() oldTitle = 'Original';
   @Input() newTitle = 'Modified';
-  @Input() viewMode: 'split' | 'unified' = 'split';
+  @Input() viewMode?: 'split' | 'unified';
 
+  public activeViewMode: 'split' | 'unified' = 'split';
   public unifiedLines: DiffLine[] = [];
   public leftLines: DiffLine[] = [];
   public rightLines: DiffLine[] = [];
   public additionsCount = 0;
   public deletionsCount = 0;
 
-  ngOnChanges(): void {
+  ngOnInit(): void {
+    this.activeViewMode = this.viewMode ?? this.storage.preferences().diffDefaultView ?? 'split';
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['viewMode'] && this.viewMode) {
+      this.activeViewMode = this.viewMode;
+    }
     this.computeDiff();
   }
 

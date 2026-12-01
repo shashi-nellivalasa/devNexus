@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { StorageService } from './storage.service';
 
 export interface ToastItem {
   id: string;
@@ -12,9 +13,26 @@ export interface ToastItem {
   providedIn: 'root'
 })
 export class NotificationService {
+  private readonly storage = inject(StorageService);
   public readonly toasts = signal<ToastItem[]>([]);
 
-  public show(message: string, type: 'success' | 'error' | 'info' | 'warning' = 'info', title?: string, durationMs = 3500): void {
+  public show(
+    message: string,
+    type: 'success' | 'error' | 'info' | 'warning' = 'info',
+    title?: string,
+    durationMs?: number
+  ): void {
+    const prefs = this.storage.preferences();
+    if (!prefs.notificationsEnabled && type !== 'error') {
+      return;
+    }
+
+    const effectiveDuration =
+      durationMs ??
+      (type === 'error'
+        ? Math.max(4000, prefs.toastDurationMs || 3500)
+        : (prefs.toastDurationMs || 3500));
+
     const id = `toast-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
     const toast: ToastItem = {
       id,
@@ -28,7 +46,7 @@ export class NotificationService {
 
     setTimeout(() => {
       this.dismiss(id);
-    }, durationMs);
+    }, effectiveDuration);
   }
 
   public success(message: string, title = 'Success'): void {
@@ -36,7 +54,7 @@ export class NotificationService {
   }
 
   public error(message: string, title = 'Error'): void {
-    this.show(message, 'error', title, 5000);
+    this.show(message, 'error', title);
   }
 
   public info(message: string, title = 'Info'): void {

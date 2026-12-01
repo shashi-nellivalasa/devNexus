@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ToolHeaderComponent } from '../../../shared/components/tool-header/tool-header.component';
 import { CodeEditorComponent } from '../../../shared/components/code-editor/code-editor.component';
 import { NotificationService } from '../../../core/services/notification.service';
+import { StorageService } from '../../../core/services/storage.service';
 import { parseJsonInput } from '../../../shared/utils/json-unwrap.util';
 
 @Component({
@@ -120,12 +121,15 @@ import { parseJsonInput } from '../../../shared/utils/json-unwrap.util';
 })
 export class JsonFormatterComponent {
   private notifyService = inject(NotificationService);
+  private storageService = inject(StorageService);
 
   public inputText = '';
   public outputText = '';
-  public indentation: number | string = 2;
-  public sortKeys = false;
-  public unwrapEmbedded = true;
+  public indentation: number | string = this.storageService.preferences().defaultIndentUseTabs
+    ? 'tab'
+    : (this.storageService.preferences().defaultIndent || 2);
+  public sortKeys = this.storageService.preferences().jsonSortKeysDefault ?? false;
+  public unwrapEmbedded = this.storageService.preferences().jsonUnwrapEmbeddedDefault ?? true;
   public errorMessage = '';
   public originalBytes = 0;
   public outputBytes = 0;

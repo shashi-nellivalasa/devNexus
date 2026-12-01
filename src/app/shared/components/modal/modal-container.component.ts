@@ -11,10 +11,10 @@ import { ModalService } from '../../../core/services/modal.service';
     @if (modalService.activeModal(); as modal) {
       <div class="modal fade show d-block" tabindex="-1" role="dialog" style="background-color: rgba(3, 4, 7, 0.75); backdrop-filter: blur(4px);">
         <div class="modal-dialog modal-dialog-centered" [ngClass]="getSizeClass(modal.size)">
-          <div class="modal-content dn-card text-light border border-secondary border-opacity-50">
-            <div class="modal-header border-bottom border-secondary border-opacity-25 py-2 px-3">
-              <h5 class="modal-title fs-6 fw-bold text-light">{{ modal.title }}</h5>
-              <button type="button" class="btn-close btn-close-white" (click)="modalService.close()" aria-label="Close"></button>
+          <div class="modal-content dn-card border">
+            <div class="modal-header border-bottom py-2 px-3">
+              <h5 class="modal-title fs-6 fw-semibold">{{ modal.title }}</h5>
+              <button type="button" class="btn-close" (click)="modalService.close()" aria-label="Close"></button>
             </div>
             <div class="modal-body p-3">
               @if (modal.template) {
@@ -40,10 +40,10 @@ import { ModalService } from '../../../core/services/modal.service';
     @if (modalService.confirmState().isOpen) {
       <div class="modal fade show d-block" tabindex="-1" role="dialog" style="background-color: rgba(3, 4, 7, 0.75); backdrop-filter: blur(4px);">
         <div class="modal-dialog modal-dialog-centered modal-sm">
-          <div class="modal-content dn-card text-light border border-secondary border-opacity-50">
-            <div class="modal-header border-bottom border-secondary border-opacity-25 py-2 px-3">
-              <h5 class="modal-title fs-6 fw-bold text-light">{{ modalService.confirmState().options.title }}</h5>
-              <button type="button" class="btn-close btn-close-white" (click)="modalService.resolveConfirm(false)" aria-label="Close"></button>
+          <div class="modal-content dn-card border">
+            <div class="modal-header border-bottom py-2 px-3">
+              <h5 class="modal-title fs-6 fw-semibold">{{ modalService.confirmState().options.title }}</h5>
+              <button type="button" class="btn-close" (click)="modalService.resolveConfirm(false)" aria-label="Close"></button>
             </div>
             <div class="modal-body p-3 small">
               {{ modalService.confirmState().options.message }}

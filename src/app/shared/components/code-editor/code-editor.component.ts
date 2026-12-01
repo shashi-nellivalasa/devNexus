@@ -7,6 +7,8 @@ import { NotificationService } from '../../../core/services/notification.service
 import loader from '@monaco-editor/loader';
 
 let isMonacoConfigured = false;
+let hasMonacoLoadFailed = false;
+let monacoInitPromise: Promise<any> | null = null;
 
 export interface EditorMarker {
   message: string;
@@ -99,8 +101,10 @@ export interface EditorMarker {
             <textarea
               class="w-100 h-100 font-mono p-3 bg-transparent border-0 form-control shadow-none"
               [style.font-size.px]="fontSize"
+              [style.line-height.px]="lineHeight"
               [style.tab-size]="tabSize"
               [style.white-space]="wordWrap ? 'pre-wrap' : 'pre'"
+              [style.font-variant-ligatures]="fontLigatures ? 'normal' : 'none'"
               [style.resize]="'none'"
               [readonly]="readOnly"
               [placeholder]="placeholder || 'Type or paste content here...'"
@@ -206,11 +210,24 @@ export class CodeEditorComponent implements OnInit, OnChanges, OnDestroy {
   constructor() {
     effect(() => {
       const theme = this.themeService.currentTheme();
+      const prefs = this.storageService.preferences();
       if (this.monacoEditorInstance && this.isMonacoReady) {
         const monaco = (window as any).monaco;
         if (monaco?.editor) {
           monaco.editor.setTheme(theme === 'light' ? 'vs' : 'vs-dark');
         }
+        this.monacoEditorInstance.updateOptions({
+          fontSize: prefs.editorFontSize || 13,
+          lineHeight: prefs.editorLineHeight || 21,
+          tabSize: prefs.editorTabSize || 2,
+          insertSpaces: prefs.editorInsertSpaces ?? true,
+          wordWrap: (prefs.wordWrap ?? true) ? 'on' : 'off',
+          lineNumbers: (prefs.editorLineNumbers ?? true) ? 'on' : 'off',
+          minimap: { enabled: prefs.editorMinimap ?? false },
+          renderLineHighlight: (prefs.editorRenderLineHighlight ?? true) ? 'all' : 'none',
+          bracketPairColorization: { enabled: prefs.editorBracketPairColorization ?? true },
+          fontLigatures: prefs.editorFontLigatures ?? true
+        });
       }
     });
   }
@@ -223,8 +240,36 @@ export class CodeEditorComponent implements OnInit, OnChanges, OnDestroy {
     return this.storageService.preferences().editorTabSize || 2;
   }
 
+  get insertSpaces(): boolean {
+    return this.storageService.preferences().editorInsertSpaces ?? true;
+  }
+
   get wordWrap(): boolean {
     return this.storageService.preferences().wordWrap ?? true;
+  }
+
+  get lineHeight(): number {
+    return this.storageService.preferences().editorLineHeight || 21;
+  }
+
+  get lineNumbers(): boolean {
+    return this.storageService.preferences().editorLineNumbers ?? true;
+  }
+
+  get minimap(): boolean {
+    return this.storageService.preferences().editorMinimap ?? false;
+  }
+
+  get renderLineHighlight(): boolean {
+    return this.storageService.preferences().editorRenderLineHighlight ?? true;
+  }
+
+  get bracketPairColorization(): boolean {
+    return this.storageService.preferences().editorBracketPairColorization ?? true;
+  }
+
+  get fontLigatures(): boolean {
+    return this.storageService.preferences().editorFontLigatures ?? true;
   }
 
   get lineCount(): number {
@@ -295,7 +340,13 @@ export class CodeEditorComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private tryInitMonaco(): void {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || hasMonacoLoadFailed) return;
+
+    const existingMonaco = (window as any).monaco;
+    if (existingMonaco?.editor) {
+      this.createMonacoInstance(existingMonaco);
+      return;
+    }
 
     if (!isMonacoConfigured && typeof document !== 'undefined') {
       isMonacoConfigured = true;
@@ -309,15 +360,24 @@ export class CodeEditorComponent implements OnInit, OnChanges, OnDestroy {
       }
     }, 1500);
 
-    loader.init().then((monaco) => {
-      clearTimeout(timeout);
-      if (this.monacoContainerRef?.nativeElement) {
-        this.createMonacoInstance(monaco);
-      }
-    }).catch(() => {
-      clearTimeout(timeout);
-      this.isMonacoReady = false;
-    });
+    if (!monacoInitPromise) {
+      monacoInitPromise = Promise.resolve(loader.init()).catch(err => {
+        hasMonacoLoadFailed = true;
+        throw err;
+      });
+    }
+
+    monacoInitPromise
+      .then((monaco) => {
+        clearTimeout(timeout);
+        if (this.monacoContainerRef?.nativeElement) {
+          this.createMonacoInstance(monaco);
+        }
+      })
+      .catch(() => {
+        clearTimeout(timeout);
+        this.isMonacoReady = false;
+      });
   }
 
   private createMonacoInstance(monaco: any): void {
@@ -330,16 +390,19 @@ export class CodeEditorComponent implements OnInit, OnChanges, OnDestroy {
         theme: document.documentElement.getAttribute('data-bs-theme') === 'light' ? 'vs' : 'vs-dark',
         readOnly: this.readOnly,
         fontSize: this.fontSize,
-        lineHeight: 21,
+        lineHeight: this.lineHeight,
         tabSize: this.tabSize,
+        insertSpaces: this.insertSpaces,
         wordWrap: this.wordWrap ? 'on' : 'off',
-        minimap: { enabled: false },
+        minimap: { enabled: this.minimap },
         scrollBeyondLastLine: false,
         automaticLayout: true,
-        lineNumbers: 'on',
+        lineNumbers: this.lineNumbers ? 'on' : 'off',
         lineNumbersMinChars: 3,
         folding: true,
-        renderLineHighlight: 'all',
+        renderLineHighlight: this.renderLineHighlight ? 'all' : 'none',
+        bracketPairColorization: { enabled: this.bracketPairColorization },
+        fontLigatures: this.fontLigatures,
         fontFamily: "'JetBrains Mono', 'Fira Code', Menlo, Monaco, Consolas, monospace",
         scrollbar: {
           vertical: 'visible',

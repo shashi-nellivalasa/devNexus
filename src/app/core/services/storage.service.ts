@@ -2,12 +2,34 @@ import { Injectable, signal } from '@angular/core';
 import { isRegisteredToolId, pruneToRegisteredToolIds } from '../config/tool-catalog';
 import { deleteCookie, getCookie, setCookie } from '../../shared/utils/cookie.util';
 
+export type DiffDefaultView = 'split' | 'unified';
+export type ThemeModePreference = 'dark' | 'light' | 'system';
+
 export interface UserPreferences {
   editorFontSize: number;
   editorTabSize: number;
+  editorInsertSpaces: boolean;
   wordWrap: boolean;
+  editorLineHeight: number;
+  editorLineNumbers: boolean;
+  editorMinimap: boolean;
+  editorRenderLineHighlight: boolean;
+  editorBracketPairColorization: boolean;
+  editorFontLigatures: boolean;
   defaultIndent: number;
+  defaultIndentUseTabs: boolean;
+  jsonSortKeysDefault: boolean;
+  jsonUnwrapEmbeddedDefault: boolean;
+  diffDefaultView: DiffDefaultView;
   sidebarCollapsed: boolean;
+  themeMode: ThemeModePreference;
+  notificationsEnabled: boolean;
+  toastDurationMs: number;
+  recentToolsLimit: number;
+  confirmBeforeClear: boolean;
+  apiTimeoutSeconds: number;
+  apiSaveHistory: boolean;
+  apiHistoryLimit: number;
 }
 
 const DEFAULT_FAVORITE_TOOL_IDS: string[] = [
@@ -17,12 +39,31 @@ const DEFAULT_FAVORITE_TOOL_IDS: string[] = [
   'typescript-playground'
 ];
 
-const DEFAULT_PREFS: UserPreferences = {
+export const DEFAULT_PREFS: UserPreferences = {
   editorFontSize: 13,
   editorTabSize: 2,
+  editorInsertSpaces: true,
   wordWrap: true,
+  editorLineHeight: 21,
+  editorLineNumbers: true,
+  editorMinimap: false,
+  editorRenderLineHighlight: true,
+  editorBracketPairColorization: true,
+  editorFontLigatures: true,
   defaultIndent: 2,
-  sidebarCollapsed: false
+  defaultIndentUseTabs: false,
+  jsonSortKeysDefault: false,
+  jsonUnwrapEmbeddedDefault: true,
+  diffDefaultView: 'split',
+  sidebarCollapsed: false,
+  themeMode: 'dark',
+  notificationsEnabled: true,
+  toastDurationMs: 3500,
+  recentToolsLimit: 10,
+  confirmBeforeClear: false,
+  apiTimeoutSeconds: 120,
+  apiSaveHistory: true,
+  apiHistoryLimit: 100
 };
 
 @Injectable({
@@ -133,13 +174,17 @@ export class StorageService {
     return this.favorites().includes(toolId);
   }
 
+  private readonly SCRATCHPAD_KEY = 'devnexus_scratchpad';
+  private readonly SIDEBAR_COLLAPSED_LEGACY_KEY = 'devnexus-desktop-sidebar-collapsed';
+
   public trackRecent(toolId: string): void {
     if (!isRegisteredToolId(toolId)) {
       return;
     }
+    const limit = Math.max(1, Math.min(25, this.preferences().recentToolsLimit || 10));
     this.recentTools.update(current => {
       const filtered = current.filter(id => id !== toolId);
-      const updated = [toolId, ...filtered].slice(0, 10);
+      const updated = [toolId, ...filtered].slice(0, limit);
       this.persistToolIdsCookie(this.RECENT_COOKIE, updated);
       return updated;
     });
@@ -148,9 +193,62 @@ export class StorageService {
   public updatePreferences(partial: Partial<UserPreferences>): void {
     this.preferences.update(curr => {
       const updated = { ...curr, ...partial };
-      localStorage.setItem(this.PREFS_KEY, JSON.stringify(updated));
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(this.PREFS_KEY, JSON.stringify(updated));
+      }
       return updated;
     });
+    if (partial.recentToolsLimit !== undefined) {
+      const limit = Math.max(1, Math.min(25, partial.recentToolsLimit || 10));
+      if (this.recentTools().length > limit) {
+        this.recentTools.update(curr => {
+          const trimmed = curr.slice(0, limit);
+          this.persistToolIdsCookie(this.RECENT_COOKIE, trimmed);
+          return trimmed;
+        });
+      }
+    }
+  }
+
+  public resetPreferences(): void {
+    this.preferences.set({ ...DEFAULT_PREFS });
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(this.PREFS_KEY, JSON.stringify(DEFAULT_PREFS));
+    }
+  }
+
+  public resetFavoritesToDefault(): void {
+    const defaults = [...DEFAULT_FAVORITE_TOOL_IDS];
+    this.favorites.set(defaults);
+    this.persistToolIdsCookie(this.FAVORITES_COOKIE, defaults);
+  }
+
+  public setFavorites(ids: string[]): void {
+    const pruned = pruneToRegisteredToolIds(ids);
+    this.favorites.set(pruned);
+    this.persistToolIdsCookie(this.FAVORITES_COOKIE, pruned);
+  }
+
+  public clearRecentTools(): void {
+    this.recentTools.set([]);
+    deleteCookie(this.RECENT_COOKIE);
+  }
+
+  public getScratchpad(): string {
+    if (typeof localStorage === 'undefined') return '';
+    return localStorage.getItem(this.SCRATCHPAD_KEY) ?? '';
+  }
+
+  public setScratchpad(text: string): void {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(this.SCRATCHPAD_KEY, text);
+    }
+  }
+
+  public clearScratchpad(): void {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(this.SCRATCHPAD_KEY);
+    }
   }
 
   public exportSnapshot(): {
@@ -188,13 +286,17 @@ export class StorageService {
   public clearAllLocal(): void {
     deleteCookie(this.FAVORITES_COOKIE);
     deleteCookie(this.RECENT_COOKIE);
-    localStorage.removeItem(this.LEGACY_FAVORITES_KEY);
-    localStorage.removeItem(this.LEGACY_RECENT_KEY);
-    localStorage.removeItem(this.PREFS_KEY);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(this.LEGACY_FAVORITES_KEY);
+      localStorage.removeItem(this.LEGACY_RECENT_KEY);
+      localStorage.removeItem(this.PREFS_KEY);
+      localStorage.removeItem(this.SCRATCHPAD_KEY);
+      localStorage.removeItem(this.SIDEBAR_COLLAPSED_LEGACY_KEY);
+      localStorage.setItem(this.PREFS_KEY, JSON.stringify(DEFAULT_PREFS));
+    }
     this.favorites.set([...DEFAULT_FAVORITE_TOOL_IDS]);
     this.recentTools.set([]);
-    this.preferences.set(DEFAULT_PREFS);
+    this.preferences.set({ ...DEFAULT_PREFS });
     this.persistToolIdsCookie(this.FAVORITES_COOKIE, this.favorites());
-    localStorage.setItem(this.PREFS_KEY, JSON.stringify(DEFAULT_PREFS));
   }
 }
