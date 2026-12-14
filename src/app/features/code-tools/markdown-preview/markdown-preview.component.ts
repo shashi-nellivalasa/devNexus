@@ -94,7 +94,7 @@ import { NotificationService } from '../../../core/services/notification.service
             ></app-code-editor>
           } @else {
             <div class="dn-card p-4 flex-grow-1 overflow-auto markdown-body-container" style="min-height: 320px;">
-              <div class="markdown-rendered-content text-light" [innerHTML]="safeRenderedHtml"></div>
+              <div class="markdown-rendered-content" [innerHTML]="safeRenderedHtml"></div>
             </div>
           }
         </div>
@@ -105,27 +105,33 @@ import { NotificationService } from '../../../core/services/notification.service
     .markdown-body-container {
       background-color: var(--dn-surface-card);
       border: 1px solid var(--dn-border);
+      color: var(--dn-text-main);
     }
     :host ::ng-deep .markdown-rendered-content {
+      color: var(--dn-text-main);
       line-height: 1.6;
       h1, h2, h3, h4, h5, h6 {
-        color: #ffffff;
+        color: var(--dn-text-main);
         font-weight: 700;
         margin-top: 1.25rem;
         margin-bottom: 0.75rem;
         border-bottom: 1px solid var(--dn-border);
         padding-bottom: 0.35rem;
       }
+      p, li {
+        color: var(--dn-text-main);
+      }
       p {
         margin-bottom: 1rem;
-        color: var(--dn-text-main);
       }
       code {
         background-color: var(--dn-surface-2);
-        padding: 0.2rem 0.4rem;
+        padding: 0.15rem 0.4rem;
         border-radius: 4px;
+        border: 1px solid var(--dn-border);
         color: var(--dn-accent);
         font-family: var(--dn-font-mono);
+        font-size: 0.9em;
       }
       pre {
         background-color: var(--dn-primary);
@@ -133,15 +139,21 @@ import { NotificationService } from '../../../core/services/notification.service
         padding: 1rem;
         border-radius: 8px;
         overflow-x: auto;
+        color: var(--dn-text-main);
+        margin: 1rem 0;
         code {
+          display: block;
           background-color: transparent;
           padding: 0;
-          color: #e5e7eb;
+          border: none;
+          color: var(--dn-text-main);
+          font-size: 0.875rem;
+          line-height: 1.55;
         }
       }
       blockquote {
         border-left: 4px solid var(--dn-accent);
-        padding-left: 1rem;
+        padding: 0.25rem 0 0.25rem 1rem;
         color: var(--dn-text-muted);
         margin: 1rem 0;
       }
@@ -149,17 +161,23 @@ import { NotificationService } from '../../../core/services/notification.service
         width: 100%;
         border-collapse: collapse;
         margin: 1rem 0;
+        --bs-table-bg: transparent;
+        --bs-table-color: var(--dn-text-main);
+        border-color: var(--dn-border);
         th, td {
           border: 1px solid var(--dn-border);
-          padding: 0.5rem 0.75rem;
+          padding: 0.55rem 0.75rem;
+          color: var(--dn-text-main);
+          background-color: transparent;
         }
         th {
           background-color: var(--dn-surface-2);
-          color: #ffffff;
+          color: var(--dn-text-main);
+          font-weight: 600;
         }
       }
       a {
-        color: #38bdf8;
+        color: var(--dn-info);
         text-decoration: underline;
       }
       ul, ol {
@@ -209,16 +227,23 @@ export class MarkdownPreviewComponent implements OnInit {
   private parseMarkdown(md: string): string {
     if (!md) return '';
 
-    let html = md;
+    const codeBlocks: string[] = [];
+    const inlineCodes: string[] = [];
 
-    // Fenced Code blocks
+    let html = md.replace(/\r\n?/g, '\n');
+
+    // Protect fenced code blocks from subsequent inline/block regex transforms
     html = html.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
-      return `<pre><code class="language-${lang}">${this.escapeHtml(code.trim())}</code></pre>`;
+      const idx = codeBlocks.length;
+      codeBlocks.push(`<pre><code class="language-${lang}">${this.escapeHtml(code.trimEnd())}</code></pre>`);
+      return `\n\n@@CODEBLOCK_${idx}@@\n\n`;
     });
 
-    // Inline code
-    html = html.replace(/`([^`]+)`/g, (_, code) => {
-      return `<code>${this.escapeHtml(code)}</code>`;
+    // Protect inline code spans
+    html = html.replace(/`([^`\n]+)`/g, (_, code) => {
+      const idx = inlineCodes.length;
+      inlineCodes.push(`<code>${this.escapeHtml(code)}</code>`);
+      return `@@INLINECODE_${idx}@@`;
     });
 
     // Headings
@@ -245,16 +270,21 @@ export class MarkdownPreviewComponent implements OnInit {
     html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" class="img-fluid rounded my-2">');
     html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
 
-    // Tables
-    html = html.replace(/\|(.+)\|/g, (match) => {
-      const cells = match.split('|').filter(c => c.trim().length > 0);
-      if (cells.every(c => c.trim().match(/^:?-+:?$/))) {
-        return ''; // delimiter line
+    // Tables (header row + delimiter row + body rows kept in one unified table)
+    html = html.replace(
+      /(^\|.+\|[ \t]*\n\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*(?:\n\|.+\|[ \t]*)*)/gm,
+      (tableBlock) => {
+        const lines = tableBlock.trim().split('\n');
+        const parseCells = (line: string): string[] =>
+          line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+        const headerCells = parseCells(lines[0]).map(c => `<th>${c}</th>`).join('');
+        const bodyRows = lines.slice(2).map(line => {
+          const tdCells = parseCells(line).map(c => `<td>${c}</td>`).join('');
+          return `<tr>${tdCells}</tr>`;
+        }).join('');
+        return `<table class="table table-bordered"><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table>`;
       }
-      const tdCells = cells.map(c => `<td>${c.trim()}</td>`).join('');
-      return `<tr>${tdCells}</tr>`;
-    });
-    html = html.replace(/(<tr>.+<\/tr>\n?)+/g, (tbl) => `<table class="table table-bordered"><tbody>${tbl}</tbody></table>`);
+    );
 
     // Task lists & Bullet lists
     html = html.replace(/^\s*-\s+\[ \]\s+(.*$)/gim, '<li><input type="checkbox" disabled class="form-check-input me-2"> $1</li>');
@@ -267,11 +297,23 @@ export class MarkdownPreviewComponent implements OnInit {
     html = paras.map(p => {
       const trimmed = p.trim();
       if (!trimmed) return '';
-      if (trimmed.startsWith('<h') || trimmed.startsWith('<pre') || trimmed.startsWith('<table') || trimmed.startsWith('<ul') || trimmed.startsWith('<blockquote') || trimmed.startsWith('<hr')) {
+      if (
+        trimmed.startsWith('@@CODEBLOCK_') ||
+        trimmed.startsWith('<h') ||
+        trimmed.startsWith('<pre') ||
+        trimmed.startsWith('<table') ||
+        trimmed.startsWith('<ul') ||
+        trimmed.startsWith('<blockquote') ||
+        trimmed.startsWith('<hr')
+      ) {
         return trimmed;
       }
       return `<p>${trimmed.replace(/\n/g, '<br>')}</p>`;
     }).join('\n');
+
+    // Restore protected inline code and fenced code blocks
+    html = html.replace(/@@INLINECODE_(\d+)@@/g, (_, idx) => inlineCodes[Number(idx)] ?? '');
+    html = html.replace(/@@CODEBLOCK_(\d+)@@/g, (_, idx) => codeBlocks[Number(idx)] ?? '');
 
     return html;
   }

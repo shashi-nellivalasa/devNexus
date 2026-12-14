@@ -655,4 +655,45 @@ describe('DevNexus Upgraded Settings Tests', () => {
     storage.clearAllLocal();
     fixture.destroy();
   });
+
+  it('should render MarkdownPreviewComponent with high contrast in light mode and a unified GFM table', async () => {
+    const { MarkdownPreviewComponent } = await import(
+      './features/code-tools/markdown-preview/markdown-preview.component'
+    );
+
+    const prevTheme = document.documentElement.getAttribute('data-bs-theme');
+    document.documentElement.setAttribute('data-bs-theme', 'light');
+
+    const mdFixture = TestBed.createComponent(MarkdownPreviewComponent);
+    mdFixture.detectChanges();
+
+    try {
+      const rootEl = mdFixture.nativeElement as HTMLElement;
+      const preCodeEl = rootEl.querySelector('.markdown-rendered-content pre code') as HTMLElement;
+      const preEl = rootEl.querySelector('.markdown-rendered-content pre') as HTMLElement;
+      const tables = rootEl.querySelectorAll('.markdown-rendered-content table');
+      const headerCells = rootEl.querySelectorAll('.markdown-rendered-content thead th');
+      const bodyRows = rootEl.querySelectorAll('.markdown-rendered-content tbody tr');
+
+      expect(preEl).toBeTruthy();
+      expect(preCodeEl).toBeTruthy();
+      expect(preCodeEl.textContent).toContain('@Component({');
+      expect(preCodeEl.querySelector('p')).toBeNull();
+
+      // Light mode ink rgb(17, 24, 39) vs light background rgb(245, 247, 250)
+      const codeColor = getComputedStyle(preCodeEl).color;
+      expect(codeColor).toBe('rgb(17, 24, 39)');
+
+      expect(tables.length).toBe(1);
+      expect(headerCells.length).toBe(4);
+      expect(bodyRows.length).toBe(4);
+    } finally {
+      mdFixture.destroy();
+      if (prevTheme) {
+        document.documentElement.setAttribute('data-bs-theme', prevTheme);
+      } else {
+        document.documentElement.removeAttribute('data-bs-theme');
+      }
+    }
+  });
 });
