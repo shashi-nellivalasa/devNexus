@@ -348,9 +348,13 @@ export class CodeEditorComponent implements OnInit, OnChanges, OnDestroy {
       return;
     }
 
-    if (!isMonacoConfigured && typeof document !== 'undefined') {
+    const vsPath =
+      typeof document !== 'undefined'
+        ? new URL('vendor/monaco/vs', document.baseURI).toString().replace(/\/$/, '')
+        : '/vendor/monaco/vs';
+
+    if (!isMonacoConfigured) {
       isMonacoConfigured = true;
-      const vsPath = new URL('vendor/monaco/vs', document.baseURI).toString().replace(/\/$/, '');
       loader.config({ paths: { vs: vsPath } });
     }
 
@@ -361,17 +365,24 @@ export class CodeEditorComponent implements OnInit, OnChanges, OnDestroy {
     }, 1500);
 
     if (!monacoInitPromise) {
-      monacoInitPromise = Promise.resolve(loader.init()).catch(err => {
-        hasMonacoLoadFailed = true;
-        throw err;
-      });
+      monacoInitPromise = fetch(`${vsPath}/loader.js`, { method: 'HEAD' })
+        .then(res => (res.ok ? loader.init() : null))
+        .catch(() => null)
+        .then(monaco => {
+          if (!monaco) {
+            hasMonacoLoadFailed = true;
+          }
+          return monaco;
+        });
     }
 
     monacoInitPromise
       .then((monaco) => {
         clearTimeout(timeout);
-        if (this.monacoContainerRef?.nativeElement) {
+        if (monaco && this.monacoContainerRef?.nativeElement) {
           this.createMonacoInstance(monaco);
+        } else {
+          this.isMonacoReady = false;
         }
       })
       .catch(() => {

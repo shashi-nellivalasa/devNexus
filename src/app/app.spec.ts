@@ -63,6 +63,24 @@ describe('DevNexus Application & Tool Engine Tests', () => {
 
     const angularSearch = registry.searchTools('angular');
     expect(angularSearch.some(t => t.id === 'json-to-angular')).toBeTrue();
+
+    expect(registry.searchTools('md').some(t => t.id === 'markdown-preview')).toBeTrue();
+    expect(registry.searchTools('.md').some(t => t.id === 'markdown-preview')).toBeTrue();
+    expect(registry.searchTools('README.md').some(t => t.id === 'markdown-preview')).toBeTrue();
+  });
+
+  it('should surface Markdown option when filtering sidebar by md or .md', async () => {
+    const { SidebarComponent } = await import('./layout/sidebar/sidebar.component');
+    const sidebarFixture = TestBed.createComponent(SidebarComponent);
+    const sidebar = sidebarFixture.componentInstance;
+
+    sidebar.filterQuery = '.md';
+    const dotMdIds = sidebar.filteredCategories.flatMap(c => c.tools.map(t => t.id));
+    expect(dotMdIds).toContain('markdown-preview');
+
+    sidebar.filterQuery = 'md';
+    const mdIds = sidebar.filteredCategories.flatMap(c => c.tools.map(t => t.id));
+    expect(mdIds).toContain('markdown-preview');
   });
 
   it('should generate structured mock data using DataService', () => {

@@ -317,21 +317,16 @@ export class SidebarComponent implements OnInit {
   }
 
   get filteredCategories(): ToolCategoryGroup[] {
-    const q = this.filterQuery.trim().toLowerCase();
+    const query = this.filterQuery.trim();
     const categories = this.toolRegistry.categories();
 
-    if (!q) {
+    if (!query) {
       return categories;
     }
 
     return categories.map(cat => ({
       ...cat,
-      tools: cat.tools.filter(
-        t =>
-          t.name.toLowerCase().includes(q) ||
-          t.description.toLowerCase().includes(q) ||
-          t.keywords.some(k => k.toLowerCase().includes(q))
-      )
+      tools: cat.tools.filter(t => this.toolRegistry.matchesSearch(t, query))
     }));
   }
 

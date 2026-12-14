@@ -220,7 +220,7 @@ export class ToolRegistryService {
       categoryLabel: 'Code Tools',
       icon: 'bi-markdown',
       route: '/tools/markdown-preview',
-      keywords: ['markdown', 'preview', 'editor', 'gfm', 'html', 'docs', 'readme']
+      keywords: ['markdown', 'md', '.md', 'preview', 'editor', 'gfm', 'html', 'docs', 'readme']
     },
 
     // ---------------- Generators ----------------
@@ -357,15 +357,28 @@ export class ToolRegistryService {
     return this.toolsList.find(t => t.id === id);
   }
 
-  public searchTools(query: string): ToolItem[] {
+  /** Checks whether a registered tool matches a search query, including `.ext` and `file.ext` inputs. */
+  public matchesSearch(tool: ToolItem, query: string): boolean {
     const q = query.trim().toLowerCase();
-    if (!q) return this.toolsList;
-    return this.toolsList.filter(t =>
-      t.name.toLowerCase().includes(q) ||
-      t.description.toLowerCase().includes(q) ||
-      t.categoryLabel.toLowerCase().includes(q) ||
-      t.keywords.some(k => k.toLowerCase().includes(q))
+    if (!q) return true;
+    const extMatch = /\.([a-z0-9]{2,})$/.exec(q);
+    const ext = extMatch ? extMatch[1] : '';
+    return (
+      tool.name.toLowerCase().includes(q) ||
+      (tool.shortName?.toLowerCase().includes(q) ?? false) ||
+      tool.description.toLowerCase().includes(q) ||
+      tool.category.toLowerCase().includes(q) ||
+      tool.categoryLabel.toLowerCase().includes(q) ||
+      tool.keywords.some(k => {
+        const keyword = k.toLowerCase();
+        return keyword.includes(q) || (ext.length >= 2 && keyword === ext);
+      })
     );
+  }
+
+  public searchTools(query: string): ToolItem[] {
+    if (!query.trim()) return this.toolsList;
+    return this.toolsList.filter(t => this.matchesSearch(t, query));
   }
 
   private assertCatalogSync(): void {

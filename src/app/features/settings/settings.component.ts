@@ -1103,17 +1103,9 @@ export class SettingsComponent implements OnInit {
     value: ['']
   });
 
-  readonly filteredTools = computed(() => {
-    const q = this.toolFilterQuery().trim().toLowerCase();
-    const all = this.toolRegistry.tools();
-    if (!q) return all;
-    return all.filter(
-      t =>
-        t.name.toLowerCase().includes(q) ||
-        t.category.toLowerCase().includes(q) ||
-        t.description.toLowerCase().includes(q)
-    );
-  });
+  readonly filteredTools = computed(() =>
+    this.toolRegistry.searchTools(this.toolFilterQuery())
+  );
 
   get envFormArray(): FormArray<FormGroup<EnvGroupForm>> {
     return this.envContainerForm.controls.environments;
